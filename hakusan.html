@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>工具管理 Ver4.32 (白山)</title>
+  <title>工具管理 Ver4.33 (白山)</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
     body { background-color: #f4f6f9; color: #333; padding: 12px; }
@@ -168,7 +168,7 @@
 <div id="loading">処理中...</div>
 
 <div class="container">
-  <h2>工具管理 Ver4.32 (白山)</h2>
+  <h2>工具管理 Ver4.33 (白山)</h2>
   
   <div class="app-grid">
     <!-- 左カラム: 検索 / スキャン / 3タップ選択 / 工具情報 -->
@@ -207,7 +207,7 @@
         </div>
       </div>
 
-      <!-- 3. 動的3タップ選択パネル（マスタ全自動解析 ＆ 溝幅2.00mm等完全統一版） -->
+      <!-- 3. 動的3タップ選択パネル（タキノール統合・チップバー・その他追加版） -->
       <div class="quick-panel">
         <div class="quick-header" onclick="toggleQuickPanel()">
           <span>📋 主要チップ 3タップ選択 (動的解析)</span>
@@ -220,7 +220,7 @@
             <div style="grid-column: span 2; color: #7f8c8d; font-size: 0.9rem; text-align: center; padding: 12px;">マスタデータ解析中...</div>
           </div>
 
-          <!-- ステップ2: ノーズR / 溝幅 / ピッチ -->
+          <!-- ステップ2: ノーズR / 溝幅 / ピッチ / 種別 -->
           <div id="wrap-spec" style="display:none;">
             <div class="quick-step-title" id="spec-title">② ノーズR / 溝幅を選択</div>
             <div class="quick-btn-grid grid-spec" id="grid-spec"></div>
@@ -350,7 +350,7 @@
 
 <script>
   // 白山工場のスプレッドシートからデプロイしたWebアプリURL
-  const GAS_API_URL = "https://script.google.com/macros/s/AKfycby6GU8-ZLrxRXIEOP-9pObyNjRRIxPLlDXvEklLP-kZ8CAy7zPyJhQyUJUSAZTG_qfG8g/exec"; 
+  const GAS_API_URL = "https://script.google.com/macros/s/【白山工場のウェブアプリURL】/exec"; 
 
   let currentMasterPrice = null;
   let videoStream = null;
@@ -386,7 +386,7 @@
     document.getElementById('input-qty').value = val;
   }
 
-  /* --- 動的3タップ選択パネル ロジック (溝幅2.00mm等完全統一版) --- */
+  /* --- 動的3タップ選択パネル ロジック (タキノール統合・チップバー・その他追加版) --- */
   function loadQuickTree() {
     callGasApi("quickTree", null, function(res) {
       if (res && res.success && res.tree) {
@@ -417,11 +417,13 @@
       "外径 (35° V: VNMG等)",
       "外径 (三角形 T: TNMG/TNGG等)",
       "内径",
-      "突っ切り・溝",
+      "突っ切り・溝・タキノール",
+      "チップバー",
       "逆引き (ABS/ABW)",
       "オイルホール (SCMT/ZCMT)",
       "外径ねじ",
-      "内径ねじ"
+      "内径ねじ",
+      "その他"
     ];
 
     categories.sort((a, b) => {
@@ -471,16 +473,27 @@
 
     if (useKey.indexOf("突っ切り") !== -1) {
       specTitle.innerText = "② 溝幅を選択";
+    } else if (useKey.indexOf("チップバー") !== -1) {
+      specTitle.innerText = "② サイズ / ノーズRを選択";
     } else if (useKey.indexOf("ねじ") !== -1) {
       specTitle.innerText = "② ピッチ / 規格を選択";
     } else if (useKey.indexOf("逆引き") !== -1) {
       specTitle.innerText = "② 呼称サイズを選択";
+    } else if (useKey === "その他") {
+      specTitle.innerText = "② 種別を選択";
     } else {
       specTitle.innerText = "② ノーズRを選択";
     }
 
     const specs = Object.keys(quickToolTree[useKey] || {});
-    specs.sort((a, b) => parseFloat(a.replace(/[^0-9\.]/g, '')) - parseFloat(b.replace(/[^0-9\.]/g, '')));
+    specs.sort((a, b) => {
+      const numA = parseFloat(a.replace(/[^0-9\.]/g, ''));
+      const numB = parseFloat(b.replace(/[^0-9\.]/g, ''));
+      if (!isNaN(numA) && !isNaN(numB) && numA !== numB) {
+        return numA - numB;
+      }
+      return a.localeCompare(b, 'ja');
+    });
 
     specs.forEach(sp => {
       const btn = document.createElement('div');
